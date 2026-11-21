@@ -1,0 +1,33 @@
+# ===== BACKEND - SPRING BOOT =====
+
+# Archivos generados por Maven
+backend/target/
+
+# Configuración local con posibles credenciales
+backend/src/main/resources/application.properties
+backend/src/main/resources/application.yml
+backend/src/main/resources/application.yaml
+
+# ===== ANDROID =====
+
+# Archivos generados por Gradle
+.gradle/
+**/build/
+
+# Configuración local de Android
+local.properties
+**/local.properties
+
+# Archivos de Android Studio
+.idea/
+*.iml
+
+# ===== GENERAL =====
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos de entorno y secretos
+.env
+.env.*
