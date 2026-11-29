@@ -2,4 +2,12 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="background_blue">#CAE3FB</color>
+    <color name="subtitle_color">#757575</color>
+    <color name="delete_button_color">#fcebec</color>
+    <color name="edit_button_color">#e4eef9</color>
+    <color name="text_button_edit">#0ca6dc</color>
+    <color name="text_button_delete">#d32f2f</color>
+    <color name="button_add_business">#1177db</color>
+    <color name="button_cancelar">#d8d9dd</color>
 </resources>

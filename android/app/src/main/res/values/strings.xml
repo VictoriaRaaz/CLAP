@@ -1,3 +1,37 @@
 <resources>
     <string name="app_name">Clap</string>
+    <string name="title_administrator">Administración de CLAP</string>
+    <string name="subtitle_administrator">Gestiona los negocios de CLAP</string>
+    <string name="title_list">Todos los negocios</string>
+    <string name="business_name">Nombre del negocio</string>
+    <string name="business_description">Descripción</string>
+    <string name="business_address">Dirección</string>
+    <string name="business_phone">Teléfono</string>
+    <string name="business_web">Página Web</string>
+    <string name="business_schedule">Horario</string>
+    <string name="services_accessibility">Servicios y accesibilidad</string>
+    <string name="business_parking">Parking</string>
+    <string name="business_accessibility">Acceso PMR</string>
+    <string name="button_edit">Editar</string>
+    <string name="button_delete">Eliminar</string>
+    <string name="title_activity_detalle_negocio">DetalleNegocioActivity</string>
+    <string name="arrow_description">Consultar negocio</string>
+    <string name="button_add_business">Nuevo negocio</string>
+    <string name="edit_information">Modifica la información del negocio</string>
+    <string name="edit_business_title">Editar negocio</string>
+    <string name="button_save_changes">Guardar cambios</string>
+    <string name="button_add_category">Añadir categoría</string>
+    <string name="associated_categories">Categorías asociadas</string>
+    <string name="general_information">Información General</string>
+    <string name="button_back">Volver</string>
+    <string name="select_categories_title">Añadir categorías</string>
+    <string name="select_categories_subtitle">Selecciona las categorías que deseas asociar al negocio.</string>
+    <string name="button_cancel">Cancelar</string>
+    <string name="button_add">Añadir</string>
+    <string name="dialog_delete_title">¿Eliminar negocio?</string>
+    <string name="dialog_delete_message">¿Estás seguro de que deseas eliminar el negocio %1$s?</string>
+    <string name="dialog_delete_warning">Esta acción no se puede deshacer</string>
+    <string name="title_create_business">Nuevo negocio</string>
+    <string name="subtitle_create_business">Introduce los datos del negocio</string>
+    <string name="button_create_new_business">Crear negocio</string>
 </resources>
