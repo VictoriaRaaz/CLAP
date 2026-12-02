@@ -5,6 +5,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 
@@ -35,5 +36,10 @@ interface NegocioApi {
     suspend fun eliminarNegocio(
         @Path("id") id: Int
     ): Response<Void>
+
+    @POST("api/negocios")
+    suspend fun crearNegocio(
+        @Body negocio: Negocio
+    ): Response<Negocio>
 
 }

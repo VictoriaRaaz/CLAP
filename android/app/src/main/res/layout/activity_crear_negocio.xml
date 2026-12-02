@@ -100,7 +100,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/business_name"
-                app:boxStrokeColor="@color/background_blue">
+                app:boxStrokeColor="@color/text_button_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etNombreNegocio"
@@ -117,7 +117,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/business_description"
-                app:boxStrokeColor="@color/background_blue">
+                app:boxStrokeColor="@color/text_button_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDescripcion"
@@ -136,7 +136,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/business_address"
-                app:boxStrokeColor="@color/background_blue">
+                app:boxStrokeColor="@color/text_button_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDireccion"
@@ -153,7 +153,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/business_phone"
-                app:boxStrokeColor="@color/background_blue">
+                app:boxStrokeColor="@color/text_button_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etTelefono"
@@ -170,7 +170,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/business_web"
-                app:boxStrokeColor="@color/background_blue">
+                app:boxStrokeColor="@color/text_button_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etWeb"
@@ -188,7 +188,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:hint="@string/business_schedule"
-                app:boxStrokeColor="@color/background_blue">
+                app:boxStrokeColor="@color/text_button_edit">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etHorario"

@@ -54,6 +54,8 @@ class MainActivity : AppCompatActivity() {
         val rvNegocios = findViewById<RecyclerView>(R.id.rvNegocios)
         val tvTotalNegocios = findViewById<TextView>(R.id.tvTotalNegocios)
 
+        Log.d("CLAP_API", "Entrando en cargarNegocios")
+
         //inicia una corrutina asociada a nuestra actividad, sin bloquear la interfaz
         lifecycleScope.launch {
             try {
@@ -105,6 +107,12 @@ class MainActivity : AppCompatActivity() {
 
             } catch (e: Exception) {
                 Log.e("CLAP_API", "Error al obtener negocios", e)
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "Error: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
 

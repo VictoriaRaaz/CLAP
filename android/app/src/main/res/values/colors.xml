@@ -2,7 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="background_blue">#CAE3FB</color>
+    <color name="background_blue">#DCEDFB</color>
     <color name="subtitle_color">#757575</color>
     <color name="delete_button_color">#fcebec</color>
     <color name="edit_button_color">#e4eef9</color>
