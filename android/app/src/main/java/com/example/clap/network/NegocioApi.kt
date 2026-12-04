@@ -11,6 +11,11 @@ import retrofit2.http.Path
 
 interface NegocioApi {
 
+    @POST("api/negocios")
+    suspend fun crearNegocio(
+        @Body negocio: Negocio
+    ): Response<Negocio>
+
     @GET("api/negocios") //indica la ruta del endpoint de Spring Boot.
     suspend fun obtenerNegocios(): List<Negocio>
 
@@ -26,20 +31,15 @@ interface NegocioApi {
         @Body negocio: Negocio
     ): Response<Negocio>
 
-    @PUT("api/negocios/{id}/categorias")
-    suspend fun actualizarCategoriasDeNegocio(
-        @Path("id") id: Int,
-        @Body idsCategorias: Set<Int>
-    ): Response<Void>
-
     @DELETE("api/negocios/{id}")
     suspend fun eliminarNegocio(
         @Path("id") id: Int
     ): Response<Void>
 
-    @POST("api/negocios")
-    suspend fun crearNegocio(
-        @Body negocio: Negocio
-    ): Response<Negocio>
-
+    //Gestión de la relación N:M entre negocios y categorías
+    @PUT("api/negocios/{id}/categorias")
+    suspend fun actualizarCategoriasDeNegocio(
+        @Path("id") id: Int,
+        @Body idsCategorias: Set<Int>
+    ): Response<Void>
 }

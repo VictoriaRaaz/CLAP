@@ -6,18 +6,24 @@ import android.util.Log
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.RecyclerView
 import com.example.clap.adapter.NegocioAdapter
 import com.example.clap.model.Negocio
-import com.example.clap.network.RetrofitClient
+import com.example.clap.ui.MainViewModel
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+
+    private val viewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -33,88 +39,63 @@ class MainActivity : AppCompatActivity() {
         val btnNuevoNegocio = findViewById<MaterialButton>(R.id.btnAddNegocio)
 
         btnNuevoNegocio.setOnClickListener {
-            val intent = Intent(
-                this@MainActivity,
-                CrearNegocioActivity::class.java
-            )
+            val intent = Intent(this, CrearNegocioActivity::class.java)
 
             startActivity(intent)
         }
+
+        observarNegocios()
+        observarMensajes()
 
     }
 
     override fun onResume() {
         super.onResume()
 
-        cargarNegocios()
+        viewModel.cargarNegocios()
     }
 
-    private fun cargarNegocios() {
+    private fun mostrarNegocios(negocios: List<Negocio>) {
 
         val rvNegocios = findViewById<RecyclerView>(R.id.rvNegocios)
         val tvTotalNegocios = findViewById<TextView>(R.id.tvTotalNegocios)
 
-        Log.d("CLAP_API", "Entrando en cargarNegocios")
+        tvTotalNegocios.text = "(${negocios.size})"
 
-        //inicia una corrutina asociada a nuestra actividad, sin bloquear la interfaz
-        lifecycleScope.launch {
-            try {
-                val negocios =
-                    RetrofitClient.negocioApi.obtenerNegocios()//realiza el GET a /api/negocios mediante retrofit
+        val adaptador = NegocioAdapter(
+            negocios = negocios,
 
-                tvTotalNegocios.text = "(${negocios.size})"
+            onDetalleClick = { negocio ->
 
-                val adaptador = NegocioAdapter(
-                    negocios = negocios,
-
-                    onDetalleClick = { negocio ->
-
-                        val intent = Intent(
-                            this@MainActivity,
-                            DetalleNegocioActivity::class.java
-                        )
-
-                        intent.putExtra("idNegocio", negocio.idNegocio ?: -1)
-
-                        startActivity(intent)
-                    },
-
-                    onEditarClick = { negocio ->
-
-                        val intent = Intent(
-                            this@MainActivity,
-                            EditarNegocioActivity::class.java
-                        )
-
-                        intent.putExtra("idNegocio", negocio.idNegocio ?: -1)
-
-                        startActivity(intent)
-                    },
-
-                    onEliminarClick = { negocio ->
-                        mostrarDialogoEliminar(negocio)
-                    }
-
+                val intent = Intent(
+                    this@MainActivity,
+                    DetalleNegocioActivity::class.java
                 )
 
-                rvNegocios.adapter = adaptador
+                intent.putExtra("idNegocio", negocio.idNegocio ?: -1)
 
-                Log.d("CLAP_API", "Negocios recibidos: ${negocios.size}")
+                startActivity(intent)
+            },
 
-                for (negocio in negocios) {
-                    Log.d("CLAP_API", "Negocio: ${negocio.nombreNegocio}")
-                }
+            onEditarClick = { negocio ->
 
-            } catch (e: Exception) {
-                Log.e("CLAP_API", "Error al obtener negocios", e)
-
-                Toast.makeText(
+                val intent = Intent(
                     this@MainActivity,
-                    "Error: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                    EditarNegocioActivity::class.java
+                )
+
+                intent.putExtra("idNegocio", negocio.idNegocio ?: -1)
+
+                startActivity(intent)
+            },
+
+            onEliminarClick = { negocio ->
+                mostrarDialogoEliminar(negocio)
             }
-        }
+
+        )
+
+        rvNegocios.adapter = adaptador
 
     }
 
@@ -162,44 +143,50 @@ class MainActivity : AppCompatActivity() {
 
         val idNegocio = negocio.idNegocio ?: return
 
+        viewModel.eliminarNegocio(idNegocio)
+
+    }
+
+    //Observadores del ViewModel
+    private fun observarNegocios() {
+
         lifecycleScope.launch {
-            try {
-                val respuesta = RetrofitClient.negocioApi
-                    .eliminarNegocio(idNegocio)
 
-                if (respuesta.isSuccessful) {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
 
-                    Log.d("CLAP_API", "Negocio eliminado correctamente")
+                viewModel.negocios.collect { negocios ->
 
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Negocio eliminado correctamente",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Log.d("CLAP_API", "Negocios observados: ${negocios.size}")
 
-                    cargarNegocios()
+                    mostrarNegocios(negocios)
 
-                } else {
-
-                    Log.e("CLAP_API", "Error al eliminar: ${respuesta.code()}")
-
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Error al eliminar el negocio",
-                        Toast.LENGTH_SHORT
-                    ).show()
                 }
-
-            } catch (e: Exception) {
-
-                Log.e("CLAP_API", "Error al eliminar el negocio", e)
-
-                Toast.makeText(
-                    this@MainActivity,
-                    "No se ha podido eliminar el negocio",
-                    Toast.LENGTH_SHORT
-                ).show()
             }
         }
     }
+
+    private fun observarMensajes() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.mensaje.collect { mensaje ->
+
+                    //comprobamos que el mensaje no sea nulo
+                    if (mensaje != null) {
+                        //mostramos el toast
+                        Toast.makeText(
+                            this@MainActivity,
+                            mensaje,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        //y luego, limpiamos el mensaje
+                        viewModel.limpiarMensaje()
+                    }
+                }
+            }
+        }
+    }
+
 }

@@ -1,16 +1,18 @@
 package com.example.clap
 
 import android.os.Bundle
-import android.util.Log
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.clap.model.Categoria
 import com.example.clap.model.Negocio
-import com.example.clap.network.RetrofitClient
+import com.example.clap.ui.CrearNegocioViewModel
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.chip.Chip
@@ -23,15 +25,47 @@ import kotlinx.coroutines.launch
 
 class CrearNegocioActivity : AppCompatActivity() {
 
-    private val categoriasSeleccionadas = mutableListOf<Categoria>()
+    private val viewModel: CrearNegocioViewModel by viewModels()
 
-    private fun mostrarCategorias() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_crear_negocio)
+
+        observarCategorias()
+        observarCategoriasDisponibles()
+        observarMensajes()
+        observarEstadoCreacion()
+        observarResultadoCreacion()
+
+        val ivVolver = findViewById<ImageView>(R.id.ivVolver)
+
+        ivVolver.setOnClickListener {
+            finish()
+        }
+
+        val btnAddCategoria = findViewById<MaterialButton>(R.id.btnAddCategoria)
+
+        btnAddCategoria.setOnClickListener {
+            viewModel.obtenerCategoriasDisponibles()
+        }
+
+        val btnCreateBusiness = findViewById<MaterialButton>(
+            R.id.btnCreateBusiness
+        )
+
+        btnCreateBusiness.setOnClickListener {
+            crearNegocio()
+        }
+    }
+
+    private fun mostrarCategorias(categorias: List<Categoria>) {
 
         val cgCategorias = findViewById<ChipGroup>(R.id.cgCategorias)
 
         cgCategorias.removeAllViews()
 
-        categoriasSeleccionadas.forEach { categoria ->
+        categorias.forEach { categoria ->
 
             val chip = Chip(this)
 
@@ -40,39 +74,16 @@ class CrearNegocioActivity : AppCompatActivity() {
             chip.isCheckable = false
 
             chip.setOnCloseIconClickListener {
-                categoriasSeleccionadas.remove(categoria)
-                cgCategorias.removeView(chip)
+                viewModel.eliminarCategoria(categoria)
             }
 
             cgCategorias.addView(chip)
         }
     }
 
-    private fun obtenerCategoriasDisponibles() {
-
-        lifecycleScope.launch {
-            try {
-                val todasCategorias = RetrofitClient.categoriaApi.obtenerCategorias()
-
-                val categoriasDisponibles = todasCategorias.filter { categoria ->
-                    categoriasSeleccionadas.none {
-                        it.idCategoria == categoria.idCategoria
-                    }
-                }
-
-                mostrarDialogoCategorias(categoriasDisponibles)
-
-            } catch (e: Exception) {
-                Log.e("CLAP_API", "Error al recuperar las categorías", e)
-            }
-        }
-    }
-
     private fun mostrarDialogoCategorias(categoriasDisponibles: List<Categoria>) {
 
-        val vistaDialogo = layoutInflater.inflate(
-            R.layout.dialog_seleccionar_categorias, null
-        )
+        val vistaDialogo = layoutInflater.inflate(R.layout.dialog_seleccionar_categorias, null)
 
         val dialogo = MaterialAlertDialogBuilder(this)
             .setView(vistaDialogo)
@@ -109,11 +120,9 @@ class CrearNegocioActivity : AppCompatActivity() {
 
                     val categoria = checkBox.tag as Categoria
 
-                    categoriasSeleccionadas.add(categoria)
+                    viewModel.addCategoria(categoria)
                 }
             }
-
-            mostrarCategorias()
 
             dialogo.dismiss()
         }
@@ -125,10 +134,8 @@ class CrearNegocioActivity : AppCompatActivity() {
 
         val nuevoNegocio = Negocio(
             idNegocio = null,
-            nombreNegocio = findViewById<TextInputEditText>(R.id.etNombreNegocio).text.toString()
-                .trim(),
-            descripcion = findViewById<TextInputEditText>(R.id.etDescripcion).text.toString()
-                .trim(),
+            nombreNegocio = findViewById<TextInputEditText>(R.id.etNombreNegocio).text.toString().trim(),
+            descripcion = findViewById<TextInputEditText>(R.id.etDescripcion).text.toString().trim(),
             direccion = findViewById<TextInputEditText>(R.id.etDireccion).text.toString().trim(),
             telefono = findViewById<TextInputEditText>(R.id.etTelefono).text.toString().trim(),
             web = findViewById<TextInputEditText>(R.id.etWeb).text.toString().trim(),
@@ -140,150 +147,116 @@ class CrearNegocioActivity : AppCompatActivity() {
             latitud = null
         )
 
-        val idsCategorias = categoriasSeleccionadas
-            .mapNotNull { it.idCategoria }
-            .toSet()
-
         val tilNombreNegocio = findViewById<TextInputLayout>(
             R.id.tilNombreNegocio
         )
 
         if (nuevoNegocio.nombreNegocio.isBlank()) {
+
             tilNombreNegocio.error = "El nombre del negocio es obligatorio"
             return
         }
 
         tilNombreNegocio.error = null
 
-        val btnCreateBusiness = findViewById<MaterialButton>(
-            R.id.btnCreateBusiness
-        )
+        viewModel.crearNegocio(nuevoNegocio)
+    }
 
-        btnCreateBusiness.isEnabled = false
-
-        var negocioCreadoCorrectamente = false
-
+    //Observadores del ViewModel
+    private fun observarCategorias() {
 
         lifecycleScope.launch {
-            try {
-                val respuestaNegocio = RetrofitClient.negocioApi
-                    .crearNegocio(nuevoNegocio)
 
-                if (respuestaNegocio.isSuccessful) {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
 
-                    negocioCreadoCorrectamente = true
+                viewModel.categoriasSeleccionadas.collect { categorias ->
 
-                    val negocioCreado = respuestaNegocio.body()
-
-                    Log.d("CLAP_API", "Negocio creado correctamente")
-                    Log.d("CLAP_API", "ID generado: ${negocioCreado?.idNegocio}")
-
-                    val idNegocio = negocioCreado?.idNegocio
-
-                    if (idNegocio == null) {
-                        Toast.makeText(
-                            this@CrearNegocioActivity,
-                            "Negocio creado, pero no se ha recuperado su ID",
-                            Toast.LENGTH_LONG
-                        ).show()
-
-                        finish()
-                        return@launch
-                    }
-
-                    val respuestaCategorias = RetrofitClient.negocioApi
-                        .actualizarCategoriasDeNegocio(idNegocio, idsCategorias)
-
-                    if (respuestaCategorias.isSuccessful) {
-
-                        Log.d("CLAP_API", "Categorías asociadas correctamente")
-
-                        Toast.makeText(
-                            this@CrearNegocioActivity,
-                            "Negocio creado correctamente",
-                            Toast.LENGTH_SHORT
-                        ).show()
-
-                    } else {
-
-                        Log.e(
-                            "CLAP_API",
-                            "Error al asociar categorías: ${respuestaCategorias.code()}"
-                        )
-
-                        Toast.makeText(
-                            this@CrearNegocioActivity,
-                            "Negocio creado, pero error al asociar categorías",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-
-                    finish()
-
-                } else {
-
-                    Log.e("CLAP_API", "Error al crear: ${respuestaNegocio.code()}")
-
-                    Toast.makeText(
-                        this@CrearNegocioActivity,
-                        "Error al crear el negocio",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    mostrarCategorias(categorias)
                 }
-
-            } catch (e: Exception) {
-
-                Log.e("CLAP_API", "Error durante la creación del negocio", e)
-
-                if (negocioCreadoCorrectamente) {
-
-                    Toast.makeText(
-                        this@CrearNegocioActivity,
-                        "Negocio creado, pero error al asociar categorías",
-                        Toast.LENGTH_LONG
-                    ).show()
-
-                    finish()
-
-                } else {
-
-                    Toast.makeText(
-                        this@CrearNegocioActivity,
-                        "No se ha podido confirmar la creación del negocio",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-
-            } finally {
-                btnCreateBusiness.isEnabled = true
             }
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_crear_negocio)
+    private fun observarCategoriasDisponibles() {
 
-        val ivVolver = findViewById<ImageView>(R.id.ivVolver)
+        lifecycleScope.launch {
 
-        ivVolver.setOnClickListener {
-            finish()
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.categoriasDisponibles.collect { categorias ->
+
+                    if (categorias != null) {
+
+                        mostrarDialogoCategorias(categorias)
+
+                        viewModel.limpiarCategoriasDisponibles()
+                    }
+                }
+            }
         }
+    }
 
-        val btnAddCategoria = findViewById<MaterialButton>(R.id.btnAddCategoria)
+    private fun observarMensajes() {
 
-        btnAddCategoria.setOnClickListener {
-            obtenerCategoriasDisponibles()
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.mensaje.collect { mensaje ->
+
+                    if (mensaje != null) {
+
+                        Toast.makeText(
+                            this@CrearNegocioActivity,
+                            mensaje,
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        viewModel.limpiarMensaje()
+                    }
+                }
+            }
         }
+    }
+
+    private fun observarEstadoCreacion() {
 
         val btnCreateBusiness = findViewById<MaterialButton>(
             R.id.btnCreateBusiness
         )
 
-        btnCreateBusiness.setOnClickListener {
-            crearNegocio()
-        }
+        lifecycleScope.launch {
 
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.creandoNegocio.collect { creando ->
+
+                    btnCreateBusiness.isEnabled = !creando
+                }
+            }
+        }
+    }
+
+    private fun observarResultadoCreacion() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.resultadoCreacion.collect { resultado ->
+
+                    if (resultado != null) {
+
+                        Toast.makeText(
+                            this@CrearNegocioActivity,
+                            resultado,
+                            Toast.LENGTH_LONG
+                        ).show()
+
+                        finish()
+                    }
+                }
+            }
+        }
     }
 }

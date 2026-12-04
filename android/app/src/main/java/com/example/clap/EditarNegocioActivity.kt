@@ -7,11 +7,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.clap.model.Categoria
 import com.example.clap.model.Negocio
-import com.example.clap.network.RetrofitClient
+import com.example.clap.ui.EditarNegocioViewModel
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.chip.Chip
@@ -24,8 +27,57 @@ import kotlinx.coroutines.launch
 
 class EditarNegocioActivity : AppCompatActivity() {
 
+    private val viewModel: EditarNegocioViewModel by viewModels()
+
     private var negocio: Negocio? = null
-    private val categoriasSeleccionadas = mutableListOf<Categoria>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_editar_negocio)
+
+        //flecha para volver a la anterior actividad
+        val ivVolver = findViewById<ImageView>(R.id.ivVolver)
+
+        ivVolver.setOnClickListener {
+            finish()
+        }
+
+        //Recuperamos el id del negocio seleccionado a editar
+        val idNegocio = intent.getIntExtra("idNegocio", -1)
+
+        //Comprobar que hemos recibido un id válido
+        if (idNegocio == -1) {
+            finish()
+            return
+        }
+
+        //Añadimos un log para verificarlo
+        Log.d("CLAP_API", "ID del negocio a editar: $idNegocio")
+
+
+        observarNegocio()
+        observarCategorias()
+        observarCategoriasDisponibles()
+        observarMensajes()
+        observarGuardado()
+
+        viewModel.cargarNegocio(idNegocio)
+
+        val buttonAddCategoria = findViewById<MaterialButton>(R.id.btnAddCategoria)
+
+        buttonAddCategoria.setOnClickListener {
+            viewModel.obtenerCategoriasDisponibles()
+        }
+
+        val buttonSaveChanges = findViewById<MaterialButton>(R.id.btnSaveChanges)
+
+        buttonSaveChanges.setOnClickListener {
+            guardarCambios()
+        }
+
+
+    }
 
     private fun rellenarFormulario(negocio: Negocio) {
 
@@ -48,13 +100,13 @@ class EditarNegocioActivity : AppCompatActivity() {
         findViewById<SwitchMaterial>(R.id.swAccesoPmr).isChecked = negocio.accesoPmr == true
     }
 
-    private fun mostrarCategorias() {
+    private fun mostrarCategorias(categorias: List<Categoria>) {
 
         val cgCategorias = findViewById<ChipGroup>(R.id.cgCategorias)
 
         cgCategorias.removeAllViews()
 
-        categoriasSeleccionadas.forEach { categoria ->
+        categorias.forEach { categoria ->
 
             val chip = Chip(this)
 
@@ -63,31 +115,10 @@ class EditarNegocioActivity : AppCompatActivity() {
             chip.isCheckable = false
 
             chip.setOnCloseIconClickListener {
-                categoriasSeleccionadas.remove(categoria)
-                cgCategorias.removeView(chip)
+                viewModel.eliminarCategoria(categoria)
             }
 
             cgCategorias.addView(chip)
-        }
-    }
-
-    private fun obtenerCategoriasDisponibles() {
-
-        lifecycleScope.launch {
-            try {
-                val todasCategorias = RetrofitClient.categoriaApi.obtenerCategorias()
-
-                val categoriasDisponibles = todasCategorias.filter { categoria ->
-                    categoriasSeleccionadas.none {
-                        it.idCategoria == categoria.idCategoria
-                    }
-                }
-
-                mostrarDialogoCategorias(categoriasDisponibles)
-
-            } catch (e: Exception) {
-                Log.e("CLAP_API", "Error al recuperar las categorías", e)
-            }
         }
     }
 
@@ -132,11 +163,9 @@ class EditarNegocioActivity : AppCompatActivity() {
 
                     val categoria = checkBox.tag as Categoria
 
-                    categoriasSeleccionadas.add(categoria)
+                    viewModel.addCategoria(categoria)
                 }
             }
-
-            mostrarCategorias()
 
             dialogo.dismiss()
         }
@@ -183,10 +212,6 @@ class EditarNegocioActivity : AppCompatActivity() {
             ).isChecked
         )
 
-        val idsCategorias = categoriasSeleccionadas.mapNotNull {
-            it.idCategoria
-        }.toSet()
-
         if (negocioActualizado.nombreNegocio.isBlank()) {
 
             findViewById<TextInputLayout>(R.id.tilNombreNegocio).error =
@@ -197,26 +222,99 @@ class EditarNegocioActivity : AppCompatActivity() {
 
         findViewById<TextInputLayout>(R.id.tilNombreNegocio).error = null
 
-        Log.d("CLAP_API", "Negocio actualizado: $negocioActualizado")
-        Log.d("CLAP_API", "Categorías seleccionadas: $idsCategorias")
+        viewModel.guardarCambios(negocioActualizado)
+
+    }
+
+    //Observadores del ViewModel
+    private fun observarNegocio() {
 
         lifecycleScope.launch {
-            try {
-                val idNegocio = negocioOriginal.idNegocio ?: return@launch
 
-                val respuestaNegocio = RetrofitClient.negocioApi
-                    .actualizarNegocio(idNegocio, negocioActualizado)
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
 
-                if (respuestaNegocio.isSuccessful) {
+                viewModel.negocio.collect { negocioRecuperado ->
 
-                    Log.d("CLAP_API", "Negocio actualizado correctamente")
+                    negocioRecuperado?.let {
 
-                    val respuestaCategorias = RetrofitClient.negocioApi
-                        .actualizarCategoriasDeNegocio(idNegocio, idsCategorias)
+                        if (negocio == null) {
 
-                    if (respuestaCategorias.isSuccessful) {
+                            negocio = it
 
-                        Log.d("CLAP_API", "Categorías actualizadas correctamente")
+                            rellenarFormulario(it)
+
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observarCategorias() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.categoriasSeleccionadas.collect { categorias ->
+
+                    mostrarCategorias(categorias)
+                }
+            }
+        }
+    }
+
+    private fun observarCategoriasDisponibles() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.categoriasDisponibles.collect { categorias ->
+
+                    if (categorias != null) {
+
+                        mostrarDialogoCategorias(categorias)
+
+                        viewModel.limpiarCategoriasDisponibles()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observarMensajes() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.mensaje.collect { mensaje ->
+
+                    if (mensaje != null) {
+
+                        Toast.makeText(
+                            this@EditarNegocioActivity,
+                            mensaje,
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        viewModel.limpiarMensaje()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observarGuardado() {
+
+        lifecycleScope.launch {
+
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                viewModel.guardadoCorrectamente.collect { guardado ->
+
+                    if (guardado) {
 
                         Toast.makeText(
                             this@EditarNegocioActivity,
@@ -225,98 +323,9 @@ class EditarNegocioActivity : AppCompatActivity() {
                         ).show()
 
                         finish()
-
-                    } else {
-                        Log.e("CLAP_API", "Error al actualizar categorías")
-
-                        Toast.makeText(
-                            this@EditarNegocioActivity,
-                            "Negocio actualizado, pero error al guardar categorías",
-                            Toast.LENGTH_LONG
-                        ).show()
                     }
-
-                } else {
-                    Log.e("CLAP_API", "Error al actualizar el negocio")
-
-                    Toast.makeText(
-                        this@EditarNegocioActivity,
-                        "Error al actualizar el negocio",
-                        Toast.LENGTH_SHORT
-                    ).show()
                 }
-
-            } catch (e: Exception) {
-                Log.e("CLAP_API", "Error al guardar los cambios", e)
-
-                Toast.makeText(
-                    this@EditarNegocioActivity,
-                    "No se ha podido completar el guardado",
-                    Toast.LENGTH_SHORT
-                ).show()
             }
         }
-
-    }
-
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_editar_negocio)
-
-        //flecha para volver a la anterior actividad
-        val ivVolver = findViewById<ImageView>(R.id.ivVolver)
-
-        ivVolver.setOnClickListener {
-            finish()
-        }
-
-        //Recuperamos el id del negocio seleccionado a editar
-        val idNegocio = intent.getIntExtra("idNegocio", -1)
-
-        //Comprobar que hemos recibido un id válido
-        if (idNegocio == -1) {
-            finish()
-            return
-        }
-
-        //Añadimos un log para verificarlo
-        Log.d("CLAP_API", "ID del negocio a editar: $idNegocio")
-
-
-        lifecycleScope.launch {
-            try {
-                negocio = RetrofitClient.negocioApi.obtenerNegocioPorId(idNegocio)
-
-                Log.d("CLAP_API", "Negocio a editar: ${negocio?.nombreNegocio}")
-
-                negocio?.let {
-                    rellenarFormulario(it)
-
-                    categoriasSeleccionadas.clear()
-                    categoriasSeleccionadas.addAll(it.categorias.orEmpty())
-
-                    mostrarCategorias()
-                }
-
-            } catch (e: Exception) {
-                Log.e("CLAP_API", "Error al recuperar el negocio", e)
-            }
-        }
-
-        val buttonAddCategoria = findViewById<MaterialButton>(R.id.btnAddCategoria)
-
-        buttonAddCategoria.setOnClickListener {
-            obtenerCategoriasDisponibles()
-        }
-
-        val buttonSaveChanges = findViewById<MaterialButton>(R.id.btnSaveChanges)
-
-        buttonSaveChanges.setOnClickListener {
-            guardarCambios()
-        }
-
-
     }
 }
