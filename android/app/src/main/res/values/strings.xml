@@ -34,4 +34,6 @@
     <string name="title_create_business">Nuevo negocio</string>
     <string name="subtitle_create_business">Introduce los datos del negocio</string>
     <string name="button_create_new_business">Crear negocio</string>
+    <string name="logo_clap">Logo</string>
+
 </resources>
