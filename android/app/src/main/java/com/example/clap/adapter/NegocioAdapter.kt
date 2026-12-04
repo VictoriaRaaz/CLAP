@@ -35,13 +35,6 @@ class NegocioAdapter(
             itemView.findViewById(R.id.btnDelete)
     }
 
-
-    //Muestra el número de elementos que se mostrarán
-    override fun getItemCount(): Int {
-        return negocios.size
-    }
-
-
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
@@ -76,5 +69,10 @@ class NegocioAdapter(
         holder.btnDelete.setOnClickListener {
             onEliminarClick(negocio)
         }
+    }
+
+    //Muestra el número de elementos que se mostrarán
+    override fun getItemCount(): Int {
+        return negocios.size
     }
 }
