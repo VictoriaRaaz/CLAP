@@ -88,7 +88,7 @@ Para ejecutar el proyecto es necesario disponer de:
 - MySQL Server.
 - Android Studio.
 - Android SDK (API 37).
-- Emulador de Android o dispositivo físico con Android 7.0 (API 24) o superior.
+- Emulador de Android con API 24 o superior. Se recomienda Android 14 (API 34).
 - MySQL Workbench.
 
 
@@ -129,19 +129,11 @@ En Windows (PowerShell):
 
 - Abrir la carpeta android en Android Studio.
 - Sincronizar Gradle.
-- Iniciar un emulador con API 24 o superior.
-- Ejecutar el siguiente comando para establecer la conexión con el backend:
-
-```bash
-adb reverse tcp:8080 tcp:8080
-```
-
-Para ejecutar este comando, ADB debe estar disponible en el PATH o ejecutarse desde la carpeta platform-tools del Android SDK.
-
+- Iniciar un emulador con Android 14 (API 34)
 - Ejecutar la aplicación (Run).
 
-La aplicación se conectará al backend mediante
-http://127.0.0.1:8080.
+La aplicación se conectará al backend mediante:
+http://10.0.2.2:8080.
 
 
 ## Futuras mejoras
